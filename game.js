@@ -852,7 +852,7 @@ function touchUI(){
  };
  hold(bAtk,()=>pressAttack(),()=>releaseAttack());
  hold(bGuard,()=>raiseShield(),()=>{heldGuard=false;P.guard=0;if(state.firstPerson&&P.aiming)eyePitch=P.aimPitch;P.aiming=false;if(mode==='play')hud()});
- bJump.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();keys.add('Space');if(mode==='play'&&!paused)jump()});
+ bJump.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{bJump.setPointerCapture(e.pointerId)}catch{};keys.add('Space');if(mode==='play'&&!paused)jump()});
  bJump.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();keys.delete('Space')});
  bJump.addEventListener('pointercancel',()=>keys.delete('Space'));
  bJump.addEventListener('lostpointercapture',()=>keys.delete('Space'));
