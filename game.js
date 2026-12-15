@@ -398,7 +398,8 @@
   if(impact)spark(impact.x,impact.y,impact.z,0xffc87a);else spark(P.x,P.y+1.2,P.z,0xe9a47b);sound(83,.2,'triangle');if(P.hp===0)death();
  }
  function movement(){let f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));let len=Math.hypot(f,s);
-  if(len){f/=len;s/=len}return {x:-Math.sin(camYaw)*f+Math.cos(camYaw)*s,z:-Math.cos(camYaw)*f-Math.sin(camYaw)*s,len}}
+  f+=touchVec.y;s+=touchVec.x;len=Math.hypot(f,s);
+  if(len){f/=len;s/=len;if(len>1)len=1}return {x:-Math.sin(camYaw)*f+Math.cos(camYaw)*s,z:-Math.cos(camYaw)*f-Math.sin(camYaw)*s,len}}
  const obstacles=[[17.99,105,.64],[28,105,.64],[16.35,100,1.05],[29.65,100,1.05],[5,99,1.46],[41,99,1.46]];
  function solidAt(x,z,y,r,h){
   if(peak.blocked(x,z,y,r,h))return true;
@@ -646,11 +647,11 @@
   for(const chest of chests)chest.g.rotation.z=state.opened.includes(chest.index)?.09:0;
  }
  function closestObject(){let best=null,d=4.1;for(const o of interactives){if(!o.g.visible)continue;const q=dist(P,o);if(q<d&&Math.abs(P.y-o.y)<3){d=q;best=o}}return best}
- function panel(kind,title,text,actions,html=false){paused=true;dropInputs();document.body.style.cursor='';if(document.pointerLockElement)document.exitPointerLock();
+ function panel(kind,title,text,actions,html=false){paused=true;if(window.__fogbellTouchSync)window.__fogbellTouchSync();dropInputs();document.body.style.cursor='';if(document.pointerLockElement)document.exitPointerLock();
   modal=title;$('panelKind').textContent=kind;$('panelTitle').textContent=title;const body=$('panelBody');if(html)body.innerHTML=text;else body.textContent=text;
   $('actions').replaceChildren();for(const [txt,fn,disabled] of actions){const b=document.createElement('button');b.textContent=txt;b.disabled=!!disabled;b.onclick=fn;$('actions').appendChild(b)}
   $('panel').hidden=false}
- function resume(){edgeTurn=0;paused=false;modal='';$('panel').hidden=true;document.body.style.cursor='none';keys.clear();hud();askPointer()}
+ function resume(){edgeTurn=0;paused=false;if(window.__fogbellTouchSync)setTimeout(window.__fogbellTouchSync,0);modal='';$('panel').hidden=true;document.body.style.cursor='none';keys.clear();hud();askPointer()}
  // ── iPad / 触屏提示 ──
  // 本作是第一人称 3D，只有键鼠：暂停菜单里说明「没有触屏模式」，
  // 在触屏设备上开局时弹一次「建议用电脑玩」（文案走 language.js 的词典，中英各一份）
@@ -658,9 +659,9 @@
  function ipadTxt(zh,en){try{return (localStorage.getItem('fogbell-language')||'en')==='en'?en:zh}catch{return en}}
  function ipadNoticeShown(){try{return sessionStorage.getItem('fogbell-ipad-notice')==='1'}catch{return false}}
  function ipadNoticeMark(){try{sessionStorage.setItem('fogbell-ipad-notice','1')}catch{}}
- function ipadHintPanel(){panel(ipadTxt('操作方式','Controls'),ipadTxt('iPad 触屏模式','iPad touch mode'),
-   ipadTxt('本作是第一人称 3D，需要键盘和鼠标：没有 iPad 触屏模式，也不支持手指玩。\n想玩得更爽，请在电脑上打开 —— 鼠标环视、WASD 走位、Shift 闪避，手指都比不上。',
-           'This game is first-person 3D and needs a keyboard and mouse: there is no iPad touch mode.\nFor a much better run, play it on a computer — mouse look, WASD movement and Shift dodges beat fingers every time.'),
+ function ipadHintPanel(){panel(ipadTxt('操作方式','Controls'),ipadTxt('触屏操作','Touch controls'),
+   ipadTxt('触屏模式已开启：左下摇杆走动，右半屏拖动转视角。右侧按键依次是「挥刀 / 跳跃 / 翻滚 / 持盾 / 交互 / 锁定 / 菜单」。\n挥刀按住拖动会更长更重；持盾按住格挡，兽爪碰到前放开可以盾反。\n想画面更大、操作更准，还是建议在电脑上玩。',
+           'Touch mode is on: the left stick moves you, drag anywhere on the right half to look around. Buttons are Attack / Jump / Dodge / Guard / Interact / Lock-on / Menu.\nHold Attack and drag for a longer, heavier cut; hold Guard and release as a claw lands to parry.\nA computer still gives a bigger picture and finer control.'),
    [[ipadTxt('返回','Back'),pauseMenu]])}
  function ipadWarnPanel(){panel(ipadTxt('设备提示','Device'),ipadTxt('建议用电脑玩','Play on a computer'),
    ipadTxt('检测到这是触屏设备（iPad）。\n本作是第一人称，需要键盘 + 鼠标，没有触屏模式：在电脑上打开才能真正玩起来，画面更大、操作也更爽。',
@@ -793,16 +794,86 @@
   }
   if(limit<1)desired.lerpVectors(target,desired,limit);
   cam.position.lerp(desired,nearMine&&limit<1?1:1-Math.exp(-(limit<1?30:14)*dt));if(screenKick>0){cam.position.x+=Math.sin(t*92)*screenKick;cam.position.y+=Math.cos(t*77)*screenKick*.5}clipView(target);cam.lookAt(target)}
- function askPointer(tries=0){if(document.pointerLockElement===canvas||!canvas.requestPointerLock)return;
+ function askPointer(tries=0){if(touchDevice())return;if(document.pointerLockElement===canvas||!canvas.requestPointerLock)return;
   let r=null;try{r=canvas.requestPointerLock()}catch{}
   if(r&&r.catch)r.catch(()=>{});
   // 刚打开的页面窗口还没拿到焦点时，浏览器的锁定请求会直接失败；这里在用户点击后接着补几次
   if(tries<2)setTimeout(()=>{if(mode==='play'&&!paused&&!document.pointerLockElement)askPointer(tries+1)},420);
   else setTimeout(()=>{if(mode==='play'&&!paused&&!document.pointerLockElement)note('浏览器这次没允许锁定鼠标 · 再点一下画面或按 Esc 再继续',3.6)},460)}
- function begin(trial=false){if(mode!=='title')return;mode='play';$('cover').hidden=true;$('hud').hidden=false;document.body.style.cursor='none';
+ 
+// ── 触屏操作（iPad / 手机）：左摇杆走动、右半屏拖动转视角、右侧按键 ──
+const touchVec={x:0,y:0};
+let touchBuilt=false,touchPad=null;
+window.__touchState=()=>({x:P.x,z:P.z,yaw:camYaw,pitch:camPitch,hp:P.hp,ox:touchVec.x,oy:touchVec.y,pad:!!touchPad&&!touchPad.hidden});
+function touchUI(){
+ if(touchBuilt){if(touchPad)touchPad.hidden=false;return}
+ touchBuilt=true;
+ const wrap=document.createElement('div');wrap.id='touch';
+ const lookLayer=document.createElement('div');lookLayer.id='tlook';
+ const stick=document.createElement('div');stick.id='tstick';stick.innerHTML='<i></i>';
+ const knob=stick.querySelector('i');
+ const btns=document.createElement('div');btns.id='tbtns';
+ const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;btns.appendChild(b);return b};
+ const bAtk=mk('挥刀','big'),bJump=mk('跳跃'),bRoll=mk('翻滚'),bGuard=mk('持盾'),bUse=mk('交互'),bPot=mk('喝药'),bLock=mk('锁定'),bMenu=mk('菜单');
+ wrap.appendChild(lookLayer);wrap.appendChild(stick);wrap.appendChild(btns);
+ document.body.appendChild(wrap);touchPad=wrap;
+ document.body.classList.add('touch');
+ // 摇杆
+ let sid=null,ox=0,oy=0,rad=44;
+ const apply=e=>{
+  const dx=clamp((e.clientX-ox)/rad,-1,1),dy=clamp((e.clientY-oy)/rad,-1,1);
+  const len=Math.hypot(dx,dy),k=len>1?1/len:1;
+  touchVec.x=dx*k;touchVec.y=-dy*k;
+  knob.style.transform='translate('+(dx*k*rad)+'px,'+(dy*k*rad)+'px)';
+ };
+ stick.addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();sid=e.pointerId;
+  try{stick.setPointerCapture(sid)}catch{}
+  const r=stick.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2;rad=r.width*.33;apply(e);
+ });
+ stick.addEventListener('pointermove',e=>{if(e.pointerId===sid){e.preventDefault();apply(e)}});
+ const drop=e=>{if(e.pointerId!==sid)return;sid=null;touchVec.x=0;touchVec.y=0;knob.style.transform='translate(0,0)'};
+ stick.addEventListener('pointerup',drop);stick.addEventListener('pointercancel',drop);stick.addEventListener('lostpointercapture',drop);
+ // 右半屏拖动转视角（同时喂给划刀轨迹）
+ let lid=null,lx=0,ly=0;
+ lookLayer.addEventListener('pointerdown',e=>{if(e.pointerId===sid)return;e.preventDefault();lid=e.pointerId;lx=e.clientX;ly=e.clientY;try{lookLayer.setPointerCapture(lid)}catch{}});
+ lookLayer.addEventListener('pointermove',e=>{
+  if(e.pointerId!==lid)return;e.preventDefault();
+  const dx=(e.clientX-lx)*1.55,dy=(e.clientY-ly)*1.55;lx=e.clientX;ly=e.clientY;
+  if(mode==='play'&&!paused)look(dx,dy);
+ });
+ const endLook=e=>{if(e.pointerId===lid)lid=null};
+ lookLayer.addEventListener('pointerup',endLook);lookLayer.addEventListener('pointercancel',endLook);lookLayer.addEventListener('lostpointercapture',endLook);
+ // 按键：按下即触发，攻击/持盾按住生效，松手结算
+ const hold=(b,down,up)=>{
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{};if(mode==='play'&&!paused)down()});
+  const rel=e=>{e.preventDefault();e.stopPropagation();if(mode==='play')up()};
+  b.addEventListener('pointerup',rel);b.addEventListener('pointercancel',rel);b.addEventListener('lostpointercapture',rel);
+ };
+ hold(bAtk,()=>pressAttack(),()=>releaseAttack());
+ hold(bGuard,()=>raiseShield(),()=>{heldGuard=false;P.guard=0;if(state.firstPerson&&P.aiming)eyePitch=P.aimPitch;P.aiming=false;if(mode==='play')hud()});
+ bJump.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();keys.add('Space');if(mode==='play'&&!paused)jump()});
+ bJump.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();keys.delete('Space')});
+ bJump.addEventListener('pointercancel',()=>keys.delete('Space'));
+ bJump.addEventListener('lostpointercapture',()=>keys.delete('Space'));
+ bRoll.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(mode==='play'&&!paused)evade()});
+ bUse.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(mode==='play'&&!paused)interact()});
+ bPot.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(mode==='play'&&!paused)heal()});
+ bLock.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(mode==='play'&&!paused)toggleLock()});
+ bMenu.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(mode==='play'&&!paused)pauseMenu()});
+ // 面板/暂停时把触屏层收起来，方便点按钮；回到游戏再显示
+ const sync=()=>{
+  if(!touchPad)return;
+  const live=mode==='play'&&!paused&&P.hp>0;
+  touchPad.hidden=!live;
+  if(!live&&(touchVec.x||touchVec.y)){touchVec.x=0;touchVec.y=0;knob.style.transform='translate(0,0)'}
+ };
+ window.__fogbellTouchSync=sync;sync();setInterval(sync,250);
+}
+function begin(trial=false){if(mode!=='title')return;mode='play';$('cover').hidden=true;$('hud').hidden=false;document.body.style.cursor='none';
   try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume().catch(()=>{})}catch{}
   cameraTick(1);hud();askPointer();if(trial){trialReturn={x:P.x,z:P.z,hp:P.hp,st:P.st,dir:P.dir,flasks:state.flasks,yaw:camYaw,pitch:camPitch};startTrial()}else note(previous?'已读取上次冒险':'向前找守钟人，或沿南路去演武场',3.3)
-  if(!trial&&!ipadNoticeShown()&&touchDevice()){ipadNoticeMark();ipadWarnPanel()}}
+  if(touchDevice()){touchUI();if(!trial&&!ipadNoticeShown()){ipadNoticeMark();note(ipadTxt('触屏操作已开启：左摇杆走动，右半屏拖动转视角','Touch controls on — left stick to move, drag the right half to look'),4.2)}}}
  $('start').textContent=previous?'继续冒险　↗':'启程　↗';$('start').onclick=()=>begin(false);$('trial').onclick=()=>begin(true);
  document.addEventListener('pointerlockchange',()=>{if(wasLocked&&!document.pointerLockElement&&mode==='play'&&!paused&&P.hp>0)pauseMenu();wasLocked=!!document.pointerLockElement});
  let wasLocked=false;
