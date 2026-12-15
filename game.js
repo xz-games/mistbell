@@ -651,6 +651,21 @@
   $('actions').replaceChildren();for(const [txt,fn,disabled] of actions){const b=document.createElement('button');b.textContent=txt;b.disabled=!!disabled;b.onclick=fn;$('actions').appendChild(b)}
   $('panel').hidden=false}
  function resume(){edgeTurn=0;paused=false;modal='';$('panel').hidden=true;document.body.style.cursor='none';keys.clear();hud();askPointer()}
+ // ── iPad / 触屏提示 ──
+ // 本作是第一人称 3D，只有键鼠：暂停菜单里说明「没有触屏模式」，
+ // 在触屏设备上开局时弹一次「建议用电脑玩」（文案走 language.js 的词典，中英各一份）
+ function touchDevice(){try{return navigator.maxTouchPoints>0&&window.matchMedia&&window.matchMedia('(pointer: coarse)').matches}catch{return false}}
+ function ipadTxt(zh,en){try{return (localStorage.getItem('fogbell-language')||'zh')==='en'?en:zh}catch{return zh}}
+ function ipadNoticeShown(){try{return sessionStorage.getItem('fogbell-ipad-notice')==='1'}catch{return false}}
+ function ipadNoticeMark(){try{sessionStorage.setItem('fogbell-ipad-notice','1')}catch{}}
+ function ipadHintPanel(){panel(ipadTxt('操作方式','Controls'),ipadTxt('iPad 触屏模式','iPad touch mode'),
+   ipadTxt('本作是第一人称 3D，需要键盘和鼠标：没有 iPad 触屏模式，也不支持手指玩。\n想玩得更爽，请在电脑上打开 —— 鼠标环视、WASD 走位、Shift 闪避，手指都比不上。',
+           'This game is first-person 3D and needs a keyboard and mouse: there is no iPad touch mode.\nFor a much better run, play it on a computer — mouse look, WASD movement and Shift dodges beat fingers every time.'),
+   [[ipadTxt('返回','Back'),pauseMenu]])}
+ function ipadWarnPanel(){panel(ipadTxt('设备提示','Device'),ipadTxt('建议用电脑玩','Play on a computer'),
+   ipadTxt('检测到这是触屏设备（iPad）。\n本作是第一人称，需要键盘 + 鼠标，没有触屏模式：在电脑上打开才能真正玩起来，画面更大、操作也更爽。',
+           'This looks like a touch device (iPad).\nThe game is first-person and needs a keyboard + mouse — there is no touch mode. Open it on a computer to actually play it: bigger picture, far better controls.'),
+   [[ipadTxt('知道了','Got it'),()=>{paused=false;modal='';$('panel').hidden=true}],[ipadTxt('回到标题','Back to title'),()=>{location.reload()}]])}
  function dialogue(title,text){panel('交谈',title,text,[['继续',resume]])}
  function interact(){if(peak.riding()){peak.interact(null);return}if(rail.riding()){rail.interact(rail.cart);return}const o=closestObject();if(!o)return;if(peak.interact(o)||rail.interact(o)||front.interact(o)||field.interact(o))return;
   if(o===arenaStone){if(trialActive){note('试炼进行中');return}startTrial();return}
@@ -685,7 +700,7 @@
 持弓按住右键瞄准，左键放箭，空中时间照常。面向陡坡或岩壁按空格抓住，W/S 升降，A/D 横移。挥动武器敲开青纹晶脉，岩叔可用晶石强化当前衣装。
  
 演武场四阵连续挑战，战败可以立刻重试；从铜帆港沿南路也能走到铜锣。`;
- function pauseMenu(){panel('行囊','休息一下','佩剑 '+state.blade+' 级　护甲 '+state.armor+' 级　铜铢 '+state.coins+'\n'+(saveFault?'浏览器无法写入存档。':'进度自动保存在当前浏览器。'),[['继续冒险',resume],['背包与装备',()=>field.pack()],['怪物图鉴',()=>field.bestiary()],...(trialActive?[['退出本次试炼',()=>{endTrial(false);resume();persist()}]]:[]),['战斗手册',()=>panel('剑谱','战斗手册',manual,[['返回',pauseMenu],['继续冒险',resume]] )],['地图',mapPanel],[audioOn?'关闭音效':'开启音效',()=>{audioOn=!audioOn;pauseMenu()}],['重新开始',()=>panel('存档','重新开始本地冒险？','将覆盖这一份冒险进度。',[['保留进度',pauseMenu],['确认重新开始',restartAdventure]])]])}
+ function pauseMenu(){panel('行囊','休息一下','佩剑 '+state.blade+' 级　护甲 '+state.armor+' 级　铜铢 '+state.coins+'\n'+(saveFault?'浏览器无法写入存档。':'进度自动保存在当前浏览器。'),[['继续冒险',resume],['背包与装备',()=>field.pack()],['怪物图鉴',()=>field.bestiary()],...(trialActive?[['退出本次试炼',()=>{endTrial(false);resume();persist()}]]:[]),['战斗手册',()=>panel('剑谱','战斗手册',manual,[['返回',pauseMenu],['继续冒险',resume]] )],['iPad 触屏模式',ipadHintPanel],['地图',mapPanel],[audioOn?'关闭音效':'开启音效',()=>{audioOn=!audioOn;pauseMenu()}],['重新开始',()=>panel('存档','重新开始本地冒险？','将覆盖这一份冒险进度。',[['保留进度',pauseMenu],['确认重新开始',restartAdventure]])]])}
  function mapPanel(){
   const px=x=>200+x*.45,pz=z=>208+z*.61;const coast=[];
   for(let i=0;i<120;i++){const a=i*2*Math.PI/120,r=W.coast(a)*.996;coast.push(px(372*r*Math.cos(a)).toFixed(1)+','+pz(287*r*Math.sin(a)).toFixed(1))}
@@ -786,7 +801,8 @@
   else setTimeout(()=>{if(mode==='play'&&!paused&&!document.pointerLockElement)note('浏览器这次没允许锁定鼠标 · 再点一下画面或按 Esc 再继续',3.6)},460)}
  function begin(trial=false){if(mode!=='title')return;mode='play';$('cover').hidden=true;$('hud').hidden=false;document.body.style.cursor='none';
   try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume().catch(()=>{})}catch{}
-  cameraTick(1);hud();askPointer();if(trial){trialReturn={x:P.x,z:P.z,hp:P.hp,st:P.st,dir:P.dir,flasks:state.flasks,yaw:camYaw,pitch:camPitch};startTrial()}else note(previous?'已读取上次冒险':'向前找守钟人，或沿南路去演武场',3.3)}
+  cameraTick(1);hud();askPointer();if(trial){trialReturn={x:P.x,z:P.z,hp:P.hp,st:P.st,dir:P.dir,flasks:state.flasks,yaw:camYaw,pitch:camPitch};startTrial()}else note(previous?'已读取上次冒险':'向前找守钟人，或沿南路去演武场',3.3)
+  if(!trial&&!ipadNoticeShown()&&touchDevice()){ipadNoticeMark();ipadWarnPanel()}}
  $('start').textContent=previous?'继续冒险　↗':'启程　↗';$('start').onclick=()=>begin(false);$('trial').onclick=()=>begin(true);
  document.addEventListener('pointerlockchange',()=>{if(wasLocked&&!document.pointerLockElement&&mode==='play'&&!paused&&P.hp>0)pauseMenu();wasLocked=!!document.pointerLockElement});
  let wasLocked=false;
