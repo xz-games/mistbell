@@ -814,7 +814,7 @@ function touchUI(){
  const knob=stick.querySelector('i');
  const btns=document.createElement('div');btns.id='tbtns';
  const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;btns.appendChild(b);return b};
- const bJump=mk('跳跃'),bRoll=mk('翻滚'),bGuard=mk('持盾'),bUse=mk('交互'),bPot=mk('喝药'),bMenu=mk('菜单');
+ const bJump=mk('跳跃','g1'),bRoll=mk('翻滚','g2'),bGuard=mk('持盾','g3'),bUse=mk('交互','g4'),bMenu=mk('菜单','g5'),bPot=mk('喝药','g6');
  wrap.appendChild(lookLayer);wrap.appendChild(stick);wrap.appendChild(btns);
  document.body.appendChild(wrap);touchPad=wrap;
  document.body.classList.add('touch');
