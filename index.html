@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fogbell Realms</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Fogbell Realms</title><link rel="stylesheet" href="style.css">
 <style>
 #boot{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#16323a,#0a161b 72%);color:#e7dfc8;font:14px/1.7 "Microsoft YaHei","Segoe UI",sans-serif;transition:opacity .35s ease}
 #boot[hidden]{display:none!important}
@@ -18,7 +18,20 @@
 #boot .mapfig{display:block;width:184px;height:auto;margin:0 auto 16px;opacity:.92}
 .titleCard .outline{width:84px;height:53px;margin:0 auto 10px}
 </style>
-</head><body>
+<style>
+#touch{position:fixed;inset:0;z-index:70;pointer-events:none;touch-action:none}
+#touch[hidden]{display:none!important}
+#tlook{position:absolute;inset:0;pointer-events:auto;touch-action:none}
+#tstick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(56px,calc(env(safe-area-inset-bottom) + 40px));width:132px;height:132px;border-radius:50%;background:rgba(9,20,24,.55);border:1px solid rgba(201,164,92,.35);pointer-events:auto;touch-action:none}
+#tstick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(201,164,92,.78);border:1px solid #f4e6bf;box-shadow:0 3px 14px rgba(0,0,0,.5)}
+#tbtns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));width:200px;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-items:flex-end;gap:10px;pointer-events:none}
+#tbtns button{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;width:60px;height:60px;border-radius:50%;border:1px solid rgba(201,164,92,.45);background:rgba(12,26,31,.55);color:#f0e6cd;font:600 13px/1.2 "Microsoft YaHei","Segoe UI",sans-serif;letter-spacing:.06em;padding:0}
+#tbtns button.big{width:78px;height:78px;font-size:15px}
+#tbtns button:active{background:rgba(201,164,92,.58);color:#20180c}
+body.touch #controls,body.touch .fpsTag{display:none}
+body.touch #hint{bottom:auto;top:max(10px,env(safe-area-inset-top))}
+@media (max-height:520px){#tstick{width:104px;height:104px}#tbtns button{width:52px;height:52px;font-size:12px}#tbtns button.big{width:66px;height:66px}}
+</style></head><body>
 <div id="boot" role="status" aria-live="polite"><div class="card"><svg class="mapfig" viewBox="0 0 240 150" aria-label="continent outline"><path d="M18 84L34 60L62 50L88 34L118 28L142 36L168 30L196 52L216 76L222 100L198 116L170 122L146 138L114 140L86 130L58 116L30 100Z" fill="#2f5145" stroke="#c9a45c" stroke-width="1.2"/><path d="M92 70q20-12 38 6q14 14-8 24q-26 8-30-30" fill="#0f2429" stroke="#4f9b86" stroke-width=".8"/><circle cx="118" cy="96" r="2.4" fill="#ffd394"/></svg><h2 id="bootTitle">Fogbell Realms</h2><p class="tagline">THE FOG BELL CONTINENT</p><div id="bootTrack" aria-label="loading progress"><i id="bootBar"></i></div><p id="bootMsg">Waking the continent…</p><p id="bootSub">script 0 / 17</p><button id="bootRetry" hidden>Reload</button></div></div>
 <script>
 // 加载页自己带中英两套文案：语言文件要等所有脚本到齐才生效，这里先用同一个开关
@@ -86,7 +99,7 @@ window.fogbellBoot=(function(){
 </script>
 <canvas id="world" aria-label="大陆三维游戏画面"></canvas>
 <canvas id="swipe" aria-hidden="true"></canvas>
-<section id="cover"><div class="titleCard"><div class="sigil" aria-hidden="true"><svg class="outline" viewBox="0 0 240 150" aria-label="大陆轮廓"><path d="M18 84L34 60L62 50L88 34L118 28L142 36L168 30L196 52L216 76L222 100L198 116L170 122L146 138L114 140L86 130L58 116L30 100Z" fill="none" stroke="#c9a45c" stroke-width="1.6"/><path d="M92 70q20-12 38 6q14 14-8 24q-26 8-30-30" fill="none" stroke="#4f9b86" stroke-width="1.1"/></svg></div><h1>雾钟<span>大陆</span></h1><p>穿过松林和废矿，敲响失落的古钟。<br>攀过折页石庭，校准潮汐星台。集齐三位守主的传承，进入雾冠王城。</p><label><span id="languageCaption">语言</span> <select id="gameLanguage"><option value="zh">中文</option><option value="en">English</option></select></label><div class="routes"><button id="trial">进入演武场 <span>→</span></button><button id="start">启程　↗</button></div><small>演武场可直接挑战四阵。主线冒险从铜帆港出发。</small><small id="deviceHint" style="display:block;margin-top:10px;color:#c9a45c">iPad / 触屏：本作需要键盘 + 鼠标，没有触屏模式，在电脑上玩更爽。</small></div></section>
+<section id="cover"><div class="titleCard"><div class="sigil" aria-hidden="true"><svg class="outline" viewBox="0 0 240 150" aria-label="大陆轮廓"><path d="M18 84L34 60L62 50L88 34L118 28L142 36L168 30L196 52L216 76L222 100L198 116L170 122L146 138L114 140L86 130L58 116L30 100Z" fill="none" stroke="#c9a45c" stroke-width="1.6"/><path d="M92 70q20-12 38 6q14 14-8 24q-26 8-30-30" fill="none" stroke="#4f9b86" stroke-width="1.1"/></svg></div><h1>雾钟<span>大陆</span></h1><p>穿过松林和废矿，敲响失落的古钟。<br>攀过折页石庭，校准潮汐星台。集齐三位守主的传承，进入雾冠王城。</p><label><span id="languageCaption">语言</span> <select id="gameLanguage"><option value="zh">中文</option><option value="en">English</option></select></label><div class="routes"><button id="trial">进入演武场 <span>→</span></button><button id="start">启程　↗</button></div><small>演武场可直接挑战四阵。主线冒险从铜帆港出发。</small><small id="deviceHint" style="display:block;margin-top:10px;color:#c9a45c">iPad / 触屏：支持触屏操作 —— 左摇杆走动，右半屏拖动转视角，右侧按键挥刀。</small></div></section>
 <div id="hud" hidden><div id="vitals"><strong>巡钟人</strong><span id="money"></span><div class="bar"><i id="hp"></i></div><div class="bar stamina"><i id="st"></i></div><small id="hptext"></small><small id="equipmentReadout"></small></div>
 <div id="quest"><b id="place"></b><span id="objective"></span></div><div id="boss" hidden><b>雾冠魔王</b><small id="enemyState"></small><div class="bar"><i></i></div></div>
 <div id="reticle" hidden aria-label="弓箭准星"><i></i></div><div id="skillReadout"></div><div id="hint"></div><div id="notice"></div><div id="controls"><span><kbd>左键</kbd>按住划动 · 松开挥出</span><span><kbd>右键</kbd>持盾 / 瞄准</span><span><kbd>持盾＋左键</kbd>盾反</span><span><kbd>Shift</kbd>闪避</span><span><kbd>空格</kbd>跳跃</span><span><kbd>中键</kbd>锁定</span><span><kbd>Tab</kbd>背包</span><span><kbd id="viewKey">V</kbd>视角</span><span><kbd>M</kbd>地图</span></div></div>
