@@ -6,7 +6,7 @@
  try{const saved=localStorage.getItem(key);if(saved==='zh'||saved==='en')lang=saved}catch{}
  select.value=lang;
  select.onchange=()=>{try{localStorage.setItem(key,select.value)}catch{}location.reload()};
- if(lang!=='en')return;
+ if(lang!=='en'){document.title='雾钟大陆';return}
  document.documentElement.lang='en';document.title='Fogbell Realms';
  const phrases={
  '穿过松林和废矿，敲响失落的古钟。':'Cross the pine forest and abandoned mines to ring the lost bells.',
