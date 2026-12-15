@@ -265,7 +265,7 @@ const FrameBudget=(()=>{
  }
  function start({cam,P,foes,W,renderer,state,active,foeTick,locked}){
   world=W;
-  const label=document.createElement('div');
+  const label=document.createElement('div');label.className='fpsTag';
   label.style.cssText='position:fixed;right:14px;bottom:48px;background:#081920cb;color:#c9ffe6;padding:5px 9px;border-radius:5px;font:600 13px monospace;pointer-events:none;z-index:9';
   label.textContent='FPS —';document.body.appendChild(label);
   try{label.hidden=localStorage.getItem('fogbell-fps')==='off'}catch{}
