@@ -1,8 +1,9 @@
 'use strict';
 (()=>{
  const select=document.getElementById('gameLanguage'),key='fogbell-language';
- let lang='zh';
- try{lang=localStorage.getItem(key)||lang}catch{}
+ // 默认英文：玩家主要在美国
+ let lang='en';
+ try{const saved=localStorage.getItem(key);if(saved==='zh'||saved==='en')lang=saved}catch{}
  select.value=lang;
  select.onchange=()=>{try{localStorage.setItem(key,select.value)}catch{}location.reload()};
  if(lang!=='en')return;
@@ -16,21 +17,66 @@
  'iPad 触屏模式':'iPad touch mode'
  };
 
- const dictionary=Object.assign(Object.create(null),window.fogbellEnglish||{},phrases,{
+ const hasHan=/[\u3400-\u9fff]/;
+ const curated=window.fogbellCurated||{};
+ const extras={
   '语言':'Language','继续冒险':'Continue adventure','交谈':'Conversation','守钟人 · 阿岚':'Aran, Bell Keeper','铸剑师':'Swordsmith','矿车 · E 乘车或击打加速':'Minecart · E to ride, strike to accelerate',
   '霜松狼王':'Frostpine Wolf King','赤齿地君':'Redfang Burrow Lord','裂骨岩母':'Bonecrag Matriarch','榆木棒':'Elm Club','雁翎刀':'Feather Saber','白蜡长枪':'Ash Spear','月纹斧':'Moonsigil Axe','锻岩锤':'Stoneforge Hammer','灰羽弓':'Greyfeather Bow','雾冠长剑':'Mistcrown Longsword','铆铜圆盾':'Bronze Buckler','塔纹大盾':'Tower Shield','巡钟披风':'Bellkeeper Cloak','铁叶锁甲':'Ironleaf Mail','赤猎战衣':'Red Hunter Garb','岚帆斗篷':'Galesail Cloak','陨星追击':'Meteor Strike','岚帆':'Galesail','风举':'Updraft','引潮':'Tide Pull','缚星索':'Star Snare','穿云':'Cloudpiercer','裂甲':'Armor Break','石衣':'Stoneguard','回春':'Renewal','回响':'Echo','青纹晶':'Azure Crystal','鲜肉':'Fresh Meat','香叶':'Aromatic Leaf','野浆果':'Wild Berries','坐标':'Coordinates','未觉醒':'Dormant','火':'Fire','水':'Water','土':'Earth','光':'Light','风':'Wind','影':'Shadow','铜帆领主':'Lord of Copper Sail'
- });
- const hasHan=/[\u3400-\u9fff]/;
- const keys=Object.keys(dictionary).filter(k=>k&&hasHan.test(k)).sort((a,b)=>b.length-a.length);
+ };
+ // 词条键统一去空白：源码里 '威力 ' 这种带尾空格的键会把空格吃掉，造成 "power13"
+ const layers=[window.fogbellEnglish||{},window.fogbellGenerated||{},phrases,curated,extras];
+ const dictionary=Object.create(null);
+ for(const layer of layers)for(const k of Object.keys(layer)){
+  const nk=k.replace(/[\s\u3000]+/g,' ').trim();
+  if(nk)dictionary[nk]=String(layer[k]).replace(/[\s\u3000]+/g,' ');
+ }
+ const normKey=k=>k.replace(/[\s\u3000]+/g,' ').trim();
+ const curatedNorm=Object.create(null);   // 人工层键也统一空白，否则 '划刀　…' 这种带全角空格的键永远对不上
+ for(const k of Object.keys(curated||{}))curatedNorm[normKey(k)]=String(curated[k]).replace(/[\s\u3000]+/g,' ');
+ const keys=Object.keys(dictionary).filter(k=>k&&hasHan.test(k)&&(k.length>1||curatedNorm[k]));
+ const curKeys=keys.filter(k=>curatedNorm[k]).sort((a,b)=>b.length-a.length);      // 人工词条先上场
+ const restKeys=keys.filter(k=>!curatedNorm[k]).sort((a,b)=>b.length-a.length);
  const escape=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
- const pattern=new RegExp(keys.map(escape).join('|'),'g');
+ const curPattern=curKeys.length?new RegExp(curKeys.map(escape).join('|'),'g'):null;
+ const restPattern=restKeys.length?new RegExp(restKeys.map(escape).join('|'),'g'):null;
+ const SPACE=/[A-Za-z0-9]$/;
+ const pad=(s,i,out)=> (i>0&&SPACE.test(out[out.length-1])?' ':'')+s;
+ function oneLine(text){
+  const trimmed=text.trim().replace(/[\s\u3000]+/g,' ');
+  if(curatedNorm[trimmed])return text.replace(text.trim(),()=>curatedNorm[trimmed]);   // 人工整串优先
+  if(dictionary[trimmed]&&(/。/.test(trimmed)||!/、/.test(trimmed)))return text.replace(text.trim(),()=>dictionary[trimmed]);   // 整句（带句号）或普通短串走整条机翻；只有不带句号的顿号清单才拆词，让地名压过机翻
+  let out=text;
+  const sweep=(p)=>{   // 逐段替换，按已生成的输出判断要不要补空格
+   if(!p)return;
+   const re=new RegExp(p.source,'g');
+   let m,res='',last=0;
+   while((m=re.exec(out))){
+    if(!m[0].length){re.lastIndex++;continue}
+    res+=out.slice(last,m.index);
+    const rep=dictionary[m[0]];
+    if(rep&&/[A-Za-z0-9]/.test(res[res.length-1]||''))res+=' ';
+    res+=rep;
+    last=m.index+m[0].length;
+   }
+   out=res+out.slice(last);
+  };
+  sweep(curPattern);sweep(curPattern);sweep(restPattern);sweep(restPattern);   // 各跑两遍：相邻词条拼接时第二遍才看得到前一段的英文
+  if(/[A-Za-z]/.test(out)){
+   out=out.replace(/([A-Za-z0-9])([东南西北])/g,(m,a,b)=>a+' '+({东:'East',南:'South',西:'West',北:'North'})[b]);   // 残留方位后缀
+   out=out.replace(/([A-Za-z0-9])([坡外])/g,(m,a,b)=>a+' '+({坡:'slope',外:'(outside)'})[b]);
+   out=out.replace(/、/g,', ').replace(/，/g,', ').replace(/。/g,'. ').replace(/；/g,'; ').replace(/\u3000/g,' ').replace(/ {2,}/g,' ').trim();
+   out=out.replace(/(\d+)\s*面(?![A-Za-z])/g,'$1 shield').replace(/(\d+)\s*条(?![A-Za-z])/g,'$1 entries');   // 数字+量词
+   out=out.replace(/No\. (\d+) floor/g,'Floor $1');
+  }
+  return out;
+ }
  function translate(text){
   if(!hasHan.test(text))return text;
-  const trimmed=text.trim();
-  if(dictionary[trimmed])return text.replace(trimmed,()=>dictionary[trimmed]);
-  return text.replace(pattern,(k,i)=> (i&&/[\w\u3400-\u9fff]/.test(text[i-1])?' ':'')+dictionary[k]);
+  if(text.includes('\n'))return text.split('\n').map(l=>l?oneLine(l):l).join('\n');   // 多行正文逐段翻，段落词条才对得上
+  return oneLine(text);
  }
  window.fogbellText=translate;
+ window.__fogbellDict=dictionary;   // 调试用：查词条实际值
  const attributes=['aria-label','title','placeholder','alt'];
  function attrs(el){for(const k of attributes){const v=el.getAttribute(k);if(v&&hasHan.test(v)){const t=translate(v);if(t!==v)el.setAttribute(k,t)}}}
  function convert(node){
