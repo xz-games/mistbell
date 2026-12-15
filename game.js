@@ -655,7 +655,7 @@
  // 本作是第一人称 3D，只有键鼠：暂停菜单里说明「没有触屏模式」，
  // 在触屏设备上开局时弹一次「建议用电脑玩」（文案走 language.js 的词典，中英各一份）
  function touchDevice(){try{return navigator.maxTouchPoints>0&&window.matchMedia&&window.matchMedia('(pointer: coarse)').matches}catch{return false}}
- function ipadTxt(zh,en){try{return (localStorage.getItem('fogbell-language')||'zh')==='en'?en:zh}catch{return zh}}
+ function ipadTxt(zh,en){try{return (localStorage.getItem('fogbell-language')||'en')==='en'?en:zh}catch{return en}}
  function ipadNoticeShown(){try{return sessionStorage.getItem('fogbell-ipad-notice')==='1'}catch{return false}}
  function ipadNoticeMark(){try{sessionStorage.setItem('fogbell-ipad-notice','1')}catch{}}
  function ipadHintPanel(){panel(ipadTxt('操作方式','Controls'),ipadTxt('iPad 触屏模式','iPad touch mode'),
