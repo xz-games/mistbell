@@ -411,3 +411,6 @@ Object.assign(window.fogbellCurated,{
  '解封奖励':'Rewards unlocked','守主传承':'Shrine legacy','枚':'','只':''
 });
 Object.assign(window.fogbellCurated,{'可见':'visible','调用':'draw calls','绘制':'draws','帧':'fps','个':'','自':'from','破碎后要换一面。':'When it breaks, swap in another.','点耐久':' durability','换一面':'swap in another shield'});
+Object.assign(window.fogbellCurated,{'挥刀':'Attack','跳跃':'Jump','翻滚':'Dodge','持盾':'Guard','交互':'Interact','锁定':'Lock-on','菜单':'Menu','触屏操作已开启：左摇杆走动，右半屏拖动转视角':'Touch controls on — left stick to move, drag the right half to look'});
+Object.assign(window.fogbellCurated,{'挥刀':'Attack','跳跃':'Jump','翻滚':'Dodge','持盾':'Guard','交互':'Interact','锁定':'Lock-on','菜单':'Menu'});
+Object.assign(window.fogbellCurated,{'喝药':'Potion'});
