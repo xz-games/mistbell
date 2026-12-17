@@ -3,9 +3,9 @@
  const select=document.getElementById('gameLanguage'),key='fogbell-language';
  // 默认英文：玩家主要在美国
  let lang='en';
- try{const saved=localStorage.getItem(key);if(saved==='zh'||saved==='en')lang=saved}catch{}
+ try{const saved=localStorage.getItem(key)||localStorage.getItem('xzLang');if(saved==='zh'||saved==='en')lang=saved}catch{}
  select.value=lang;
- select.onchange=()=>{try{localStorage.setItem(key,select.value)}catch{}location.reload()};
+ select.onchange=()=>{try{localStorage.setItem(key,select.value);localStorage.setItem('xzLang',select.value)}catch{}location.reload()};
  if(lang!=='en'){document.title='雾钟大陆';return}
  document.documentElement.lang='en';document.title='Fogbell Realms';
  const phrases={
